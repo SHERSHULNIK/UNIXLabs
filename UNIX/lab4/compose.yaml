@@ -1,0 +1,43 @@
+name: unix-lab4
+
+services:
+  broker:
+    image: rabbitmq:4-management
+    environment:
+      RABBITMQ_DEFAULT_USER: lab
+      RABBITMQ_DEFAULT_PASS: labpass
+    ports:
+      - "127.0.0.1:15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+
+  manager:
+    build:
+      context: .
+      target: manager
+    environment:
+      RABBITMQ_HOST: broker
+      RABBITMQ_USER: lab
+      RABBITMQ_PASS: labpass
+    ports:
+      - "127.0.0.1:8084:8080"
+    depends_on:
+      broker:
+        condition: service_healthy
+
+  worker:
+    build:
+      context: .
+      target: worker
+    environment:
+      RABBITMQ_HOST: broker
+      RABBITMQ_USER: lab
+      RABBITMQ_PASS: labpass
+    depends_on:
+      broker:
+        condition: service_healthy
+    restart: on-failure
+    scale: 3
